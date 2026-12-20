@@ -2,6 +2,8 @@
 
 T3 Gemstone O1 üzerinde, kameraya gösterilen atığı (plastik, cam, metal, kâğıt, organik) internet ve bulut olmadan tanıyıp doğru geri dönüşüm bölmesini seçen uç yapay zekâ sistemi.
 
+> Bu repo, takım danışmanının GitHub hesabından (**Samorai1491**) paylaşılmaktadır. Takım kaptanı: **interdefacer1337**.
+
 ## Problem ve kullanım senaryosu
 
 Geri dönüşüm kutularına yanlış atılan atıklar, ayrıştırılmış atığın tamamını kirletebilir ve geri kazanımı düşürür. Okul, kantin ve atölye gibi alanlarda kullanıcının "bu hangi kutuya gider?" sorusuna anında yanıt veren bir sistem, Sıfır Atık uygulamasını kolaylaştırır. Sistem atığı tanır, Sıfır Atık Yönetmeliği renklerine göre bölmeyi gösterir (kâğıt mavi, plastik sarı, cam yeşil, metal gri, organik kahverengi) ve isteğe bağlı bir servo ile yönlendirici oluğu o bölmeye çevirir.
@@ -67,7 +69,7 @@ python3 training/egit.py                  # sınıflandırıcı -> model/sinifla
 - **Görev türü:** Görüntü sınıflandırma (6 sınıf: plastik, cam, metal, kagit, organik, bos)
 - **Başarım metriği ve gerekçesi:** Macro-F1. Yanlış kutuya atılan her atık türünün maliyeti benzerdir ve sınıflardaki örnek sayıları eşit değildir; macro-F1 her sınıfa eşit ağırlık verir, az örnekli sınıftaki hatayı gizlemez. Ek olarak doğruluk, sınıf başına F1, FPS ve gecikme raporlanır.
 - **Eğitim verisi:** Takımın kartın USB kamerasıyla, yarışma süresince çektiği 810 fotoğraf (plastik 140, cam 140, metal 140, kagit 200, organik 110, bos 80), 1280×720 JPEG, klasör adıyla etiketli; ev ve okul atıkları (şişe, kutu, kâğıt, karton, meyve kabuğu vb.), insan görüntüsü içermez. Veri artırma: yatay ayna ve parlaklık değişimi (her fotoğraftan 3 örnek). Ham fotoğraflar repoya konmamıştır; çıkarılan özellikler `training/ozellikler.npz` içindedir. Nesne çeşitliliğini artırmak için TrashNet veri setinden 400 fotoğraf eklenerek de eğitim denendi (`training/trashnet_ekle.py`); test setinde başarımı düşürdüğü için son modelde kullanılmadı (bkz. Sonuçlar).
-- **Test verisi:** `test-seti/` – 205 görüntü (plastik, cam, metal, kagit ve organik için 35'er, bos için 30), sınıflandırma biçimi (`siniflar.txt` + `goruntuler/<sinif>/`). Her atık sınıfında 6–7 farklı nesne, nesne başına yaklaşık 5 fotoğraf (her çekimde nesnenin yeri ve yönü değiştirildi); boş tepside 30 fotoğraf. Takımın kendi kamerasıyla, eğitimden ayrı bir oturumda ve **eğitimde hiç kullanılmamış nesnelerle** çekilmiştir; TrashNet fotoğrafı içermez.
+- **Test verisi:** `test-seti/` – 205 görüntü (plastik, cam, metal, kagit ve organik için 35'er, bos için 30), sınıflandırma biçimi (`siniflar.txt` + `goruntuler/<sinif>/`). Her atık sınıfında 5–7 farklı nesne, nesne başına yaklaşık 5 fotoğraf (her çekimde nesnenin yeri ve yönü değiştirildi); boş tepside 30 fotoğraf. Takımın kendi kamerasıyla, eğitimden ayrı bir oturumda ve **eğitimde hiç kullanılmamış nesnelerle** çekilmiştir; TrashNet fotoğrafı içermez.
 - **Eğitim süreci:** Omurga dondurulmuştur (ince ayar yok). Sınıflandırıcı NumPy ile, sınıf dengeli ağırlıklı softmax regresyonu olarak Adam ile eğitilir; L2 katsayısı, aynı fotoğrafın artırılmış kopyaları aynı katta kalacak şekilde gruplu 5 katlı çapraz doğrulamayla seçilir (`training/egit.py`, rapor: `training/egitim_raporu.json`). Özellik çıkarma kartta TIDL ile birkaç dakika, eğitim CPU'da birkaç saniye sürer.
 - **Hızlandırıcıya derleme:** Omurga, TI tarafından SDK 11.0 için derlenmiş hazır TIDL artefaktlarıyla kullanılır (AM67A kendi modelini kartta derleyemez; sürüm uyumsuzluğu riskini ortadan kaldırmak için resmî artefaktlar tercih edildi).
 - **Hızlandırıcıda / CPU'da çalışan kısım:** Hızlandırıcıda (C7x DSP + MMA, `TIDLExecutionProvider`): RegNetX-200MF omurgasının tamamı – 1 alt grafik, 103 düğümün 103'ü. CPU'da (Cortex-A53): görüntü okuma, ölçekleme ve kırpma (Pillow), özellik standartlaştırma ve softmax sınıflandırıcı (NumPy); canlı uygulamada ayrıca son karelerin oylaması.
@@ -96,13 +98,13 @@ Hızlandırıcılı ve yalnız CPU karşılaştırması (`sonuc.json` → `ek_me
 | 810 kendi fotoğrafımız + 400 TrashNet | 0,8250 | 0,25 | 0,70 |
 | **810 kendi fotoğrafımız (seçilen model)** | **0,9809** | **0,94** | **0,95** |
 
-TrashNet fotoğrafları farklı kamera, ışık ve zeminle çekildiği için plastik sınıfını kötüleştirdi ve son modelde kullanılmadı. Model seçildikten sonra ilk test setinin her sınıfta tek bir nesneden oluştuğu ve bu yüzden başarımı olduğundan iyi gösterdiği fark edildi. Bu nedenle eğitimde hiç kullanılmamış çok sayıda nesneyle yeni bir test seti çekildi ve seçilen model **hiç değiştirilmeden** bu sette ölçüldü. Yukarıdaki tablo bu yeni test setine aittir; ilk setteki 0,98 ile aradaki fark, modelin hiç görmediği nesne türlerinde (özellikle organik ve plastik) hâlâ zorlandığını gösterir. Bir sonraki adım, bu türlerden daha çok farklı nesneyle eğitim verisini büyütmektir.
+TrashNet fotoğrafları farklı kamera, ışık ve zeminle çekildiği için plastik sınıfını kötüleştirdi ve son modelde kullanılmadı. Model seçildikten sonra ilk test setinin her sınıfta tek bir nesneden oluştuğu ve bu yüzden başarımı olduğundan iyi gösterdiği fark edildi. Bu nedenle eğitimde hiç kullanılmamış çok sayıda nesneyle yeni bir test seti çekildi ve seçilen model **hiç değiştirilmeden** bu sette ölçüldü. Yukarıdaki tablo bu yeni test setine aittir; ilk setteki 0,98 ile aradaki fark, modelin hiç görmediği nesne türlerinde (özellikle organik ve plastik) hâlâ zorlandığını gösterir. Yeni test setindeki bazı nesneler (fındık, şişe kapağı, madeni para, salatalık dilimi gibi) tepside çok küçük kaldığı için zor örneklerdir; organik sınıfının düşük kalmasının başlıca nedeni budur. Bir sonraki adım, bu türlerden ve boyutlardan daha çok farklı nesneyle eğitim verisini büyütmektir.
 
 ## Demo videosu
 
-YouTube bağlantısı: teslimden önce eklenecektir.
+**https://www.youtube.com/watch?v=F6zOPpzhmGo**
 
-Video tek, kesintisiz ve kurgusuz çekimdir: kart, USB kamera ve tepsi görünür; eğitimde ve test setinde hiç kullanılmamış yeni atıklar canlı olarak tepsiye konur ve kartın verdiği karar tarayıcıdaki önizleme ekranında anında görülür.
+Video tek, kesintisiz ve kurgusuz canlı çalışmadır. Üstte kartın canlı önizleme ekranı (tahmin, güven, TIDL süresi ve sayaçlar), altta aynı anda telefonla çekilen düzenek yer alır; iki kayıt kesilmeden ve hızları değiştirilmeden senkronize edilip alt alta konmuştur (ses kaldırılmıştır). Tepsiye eğitimde hiç kullanılmamış atıklar konur: kâğıt peçete, armut, plastik parça, cam kavanoz ve metal bıçak.
 
 Çalışma prensibini anlatan **simülasyon videosu** (gerçek çalışma değildir; canlı demo yukarıdaki bağlantıdadır): [docs/Sifir_Atik_Simulasyon.mp4](docs/Sifir_Atik_Simulasyon.mp4) – atığın tepsiye konmasından kamera, ön işleme, TIDL'deki omurga, sınıflandırıcı ve servo kararına kadar akışı ve beş renkli bölmeyi gösterir.
 
@@ -119,7 +121,7 @@ Claude (Anthropic): proje fikrinin değerlendirilmesi; kodun (veri toplama, öze
 - **Takım:** sifir-atik
 - **Takım Kaptanı:** interdefacer1337
 - **Üyeler:** Üç lise öğrencisi; kimlik bilgileri T3KYS başvurusunda yer alır (repoda kişisel bilgi bulunmaz).
-- **Danışman:** Var – öğretmen (repo sahibi: Samorai1491)
+- **Danışman:** Var – mekatronik mühendisi ve mekatronik uzman öğretici; GitHub: Samorai1491 (repo bu hesaptan paylaşılır)
 - **Lisans:** Bu repodaki çalışmalar referans repodaki lisans koşullarına tabidir; [LICENSE](LICENSE) dosyasına bakın.
 - **Üçüncü taraf model, veri seti ve kütüphaneler:**
   - TI Edge AI Model Zoo, RegNetX-200MF (`ONR-CL-6360-regNetx-200mf`, ImageNet ön eğitimli) – Texas Instruments, github.com/TexasInstruments/edgeai-tensorlab (edgeai-modelzoo); TI manifestine göre BSD-3-Clause, MIT ve Apache-2.0 lisanslı bileşenler.
